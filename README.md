@@ -1,255 +1,131 @@
-[Google Maps Review Intelligence](https://apify.com/headply/google-maps-review-intelligence?fpr=data)
+[Google Maps Review Intelligence](https://apify.com/taroyamada/google-maps-review-intelligence?fpr=data)
 
-**Turn customer reviews into business intelligence.**
+# Google Maps Review Intelligence API | Ratings, Snippets & Place Data
 
-This Actor is not another review scraper. It's the AI analysis layer that sits on top of any scraper. Feed it reviews from Google Maps, Yelp, TripAdvisor, Booking.com, or any source, and get back:
+> **Private / frozen actor:** this actor is not part of public Wave 1. Keep it in private testing only and assume blocked, partial, or snippet-only output can occur.
 
-- Per-review sentiment scores (-1.0 to +1.0) and classifications
-- Topic-level sentiment (what customers love and hate, and by how much)
-- Key phrases extracted verbatim from each review
-- One actionable business insight per review
-- A full reputation report with strengths, weaknesses, trend analysis, and concrete recommendations
+Extract critical data points directly from Google Maps pages to fuel your local search engine optimization strategy and reputation management workflows. This scraper bypasses the need for an expensive Google Places API key by directly extracting structured data from the initial HTML of a Google Maps place page. Local SEO professionals and digital marketing teams use this powerful tool to closely monitor client reputation, track competitor ratings across Google, and build comprehensive datasets for managing hundreds of local store locations or branches.
 
----
+By scheduling a daily or weekly run, you can automate a robust review intelligence pipeline that keeps your local search results data perfectly synced. The scraper uses advanced web parsing techniques to capture highly reliable fields from meta tags, embedded JSON-LD schema, and raw URL coordinates. Concrete outputs include precise details like `og:title`, `og:description`, exact geographic coordinates, aggregate review counts, and public review snippets. Whether you need to scrape local search results for enterprise scale store locations or extract details for a single competitor listing, this tool delivers the exact business details and rating metrics required to maintain a dominant local presence. By extracting these key metrics without heavy browser overhead, users gain rapid insights into their brand visibility. Gather crucial review metrics instantly and feed them into your own internal business dashboards or client reporting tools.
 
-## How It Works
+## Private Testing Quickstart
 
-**Step 1:** Run any review scraper on the Apify Store (or bring your own data).
+- Start with 1–3 full Google Maps place URLs and keep `reviewLimit` around 25.
+- Use dataset delivery first so you can inspect `warnings`, `dataSources`, and review availability.
+- Treat review snippets as best-effort: Google often withholds full review text in initial HTML.
+- After the first useful run, move to the recurring multi-location template, then use the webhook handoff template for action-needed review alerts.
 
-**Step 2:** Pass the dataset ID (or raw JSON) to this Actor.
+## Data Strategy
 
-**Step 3:** Get AI-enriched reviews + a reputation intelligence report.
+This actor fetches Google Maps place pages via HTTP and extracts structured data from multiple tiers:
 
-The Actor auto-detects field names from any scraper output. No manual mapping needed.
+1. **Meta tags** (high reliability): `og:title`, `og:description`, `og:image`
+2. **JSON-LD structured data** (high reliability): Embedded `LocalBusiness` schema
+3. **Embedded script blocks** (medium reliability): `AF_initDataCallback` data arrays
+4. **URL components** (high reliability): Coordinates, place name from URL path
+5. **Inline text patterns** (medium reliability): Rating/review patterns in page text
 
----
+### Limitations
 
-## Example Output
+- **Individual reviews**: Full review text is typically not available without JavaScript rendering or the Google Places API. The actor returns any review snippets embedded in the initial HTML (often from JSON-LD) and explicitly warns when full reviews are unavailable.
+- **Rate limiting**: Requests are throttled (2s minimum between requests) to be polite. Heavy use may trigger Google's bot detection.
+- **Page structure changes**: Google may change their HTML structure at any time. The multi-tier extraction approach provides resilience — if one source breaks, others continue working.
 
-### Per-Review (dataset)
+## Use Cases
 
-```
-{
-    "placeName": "Joe's Pizza",
-    "reviewerName": "Sarah M.",
-    "stars": 4,
-    "text": "Great pizza but the wait was too long. Staff were friendly though.",
-    "sentiment": "mixed",
-    "sentimentScore": 0.42,
-    "topics": [
-        { "topic": "food quality", "sentiment": "positive", "score": 0.9 },
-        { "topic": "wait time", "sentiment": "negative", "score": -0.7 },
-        { "topic": "staff friendliness", "sentiment": "positive", "score": 0.8 }
-    ],
-    "keyPhrases": ["great pizza", "wait was too long", "staff were friendly"],
-    "actionableInsight": "Food quality praised but wait times are a recurring pain point"
-}
-```
-
-### Reputation Report (key-value store: `REPORT`)
-
-```
-{
-    "placeName": "Joe's Pizza",
-    "totalReviewsAnalyzed": 200,
-    "overallSentiment": "positive",
-    "overallSentimentScore": 0.65,
-    "averageStars": 4.2,
-    "sentimentDistribution": {
-        "positive": 58.5,
-        "negative": 18.0,
-        "neutral": 12.5,
-        "mixed": 11.0
-    },
-    "topicScores": {
-        "food quality": { "score": 0.82, "mentionCount": 145, "mentionRate": 72.5, "sentiment": "positive" },
-        "wait time": { "score": -0.55, "mentionCount": 89, "mentionRate": 44.5, "sentiment": "negative" }
-    },
-    "strengths": [
-        { "topic": "food quality", "score": 0.82, "mentions": 145, "summary": "..." }
-    ],
-    "weaknesses": [
-        { "topic": "wait time", "score": -0.55, "mentions": 89, "summary": "..." }
-    ],
-    "recommendations": [
-        "Reduce wait times with queue management or reservations",
-        "Only 30% of negative reviews have owner responses. Responding shows customers you care.",
-        "Your strongest area is food quality. Feature this in marketing materials."
-    ],
-    "responseAnalysis": {
-        "totalResponseRate": 45.0,
-        "negativeResponseRate": 30.0
-    },
-    "reviewVelocity": { "trend": "increasing", "changePercent": 15.2 },
-    "topPhrases": [
-        { "phrase": "great pizza", "count": 23 },
-        { "phrase": "long wait", "count": 18 }
-    ],
-    "sentimentTrend": [
-        { "month": "2026-01", "sentimentScore": 0.62, "averageStars": 4.1, "reviewCount": 45 }
-    ]
-}
-```
-
----
-
-## Two Input Modes
-
-### Mode 1: Apify Dataset ID (recommended)
-
-Run any review scraper first, then pass its dataset ID. No re-scraping needed.
-
-```
-{
-    "reviewDatasetId": "abc123xyz"
-}
-```
-
-**Compatible scrapers** (any output with text + rating fields works):
-
-- [Google Maps Reviews Scraper](https://apify.com/compass/google-maps-reviews-scraper)
-- [Yelp Scraper](https://apify.com/compass/yelp-reviews-scraper)
-- [TripAdvisor Scraper](https://apify.com/maxcopell/tripadvisor-reviews)
-- [Booking.com Reviews](https://apify.com/voyager/booking-reviews-scraper)
-- Any scraper that outputs `text`/`reviewText` and `stars`/`rating` fields
-
-### Mode 2: Raw JSON (for testing or one-off analysis)
-
-```
-{
-    "reviewData": [
-        { "text": "Amazing food, terrible service.", "stars": 2 },
-        { "text": "Hidden gem. Best ramen I've had.", "stars": 5 }
-    ]
-}
-```
-
----
-
-## Business Type Presets
-
-Select your business type to get optimized topic categories:
-
-| Preset | Topics |
+| Who | Why |
 | --- | --- |
-| Restaurant | food quality, service, price/value, cleanliness, atmosphere, location, parking, wait time, portions, staff |
-| Hotel | room cleanliness, check-in, bed comfort, breakfast, wifi, noise, location, pool/amenities, staff, value |
-| Salon | skill/quality, wait, cleanliness, staff, pricing, atmosphere, location, booking, products, results |
-| Clinic | doctor competence, wait time, staff, cleanliness, booking, billing, diagnosis, follow-up, facility, communication |
-| Retail | product quality, variety, pricing, staff, cleanliness, layout, checkout, returns, location, parking |
-| Custom | Define your own 5-15 topics |
+| **Local SEO teams** | Benchmark ratings, review counts, and category fit across locations |
+| **Franchise operators** | Compare multiple stores or branches with one normalized schema |
+| **Agencies** | Build lightweight review-monitoring datasets without Google Places API keys |
+| **Competitive analysts** | Pair Maps reputation signals with Trustpilot or app-review data |
 
----
+## Input
 
-## What the Report Tells You
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `placeUrls` | string[] | *(required)* | Google Maps place URLs or share links |
+| `reviewLimit` | integer | 200 | Max review snippets per place |
+| `delivery` | string | `"dataset"` | `"dataset"` or `"webhook"` |
+| `webhookUrl` | string |  | Webhook URL for delivery |
+| `dryRun` | boolean | false | Extract without saving results |
 
-| Section | Business Question It Answers |
-| --- | --- |
-| `sentimentDistribution` | What % of my reviews are positive vs negative? |
-| `topicScores` | Which aspects of my business do customers care about most? |
-| `strengths` | What should I double down on in marketing? |
-| `weaknesses` | What's hurting my rating the most? |
-| `recommendations` | What specific actions should I take? |
-| `responseAnalysis` | Am I responding to negative reviews enough? |
-| `reviewVelocity` | Are my reviews increasing or declining? |
-| `sentimentTrend` | Is customer satisfaction improving or getting worse? |
-| `topPhrases` | What words do customers use most? (word cloud data) |
-| `topPositiveQuotes` / `topNegativeQuotes` | What are my best and worst reviews? |
+### Supported URL formats
 
-When analyzing **multiple places**, the Actor also generates a `COMPARISON` report ranking all places by sentiment score with their top strengths and weaknesses side by side.
+- `https://www.google.com/maps/place/Place+Name/`
+- `https://www.google.com/maps/place/Place+Name/@lat,lng,zoom`
+- `https://maps.google.com/maps?q=...`
+- `https://goo.gl/maps/...` (short links — auto-resolved)
+- `https://maps.app.goo.gl/...` (app share links — auto-resolved)
 
----
+## Output
 
-## AI Providers
+Each place returns:
 
-| Provider | Default Model | Setup |
-| --- | --- | --- |
-| Built-in AI | GPT-5.4-mini | No key needed |
-| OpenAI | GPT-5.4-mini | Your key from platform.openai.com |
-| Anthropic | Claude Sonnet 4 | Your key from console.anthropic.com |
-| OpenRouter | GPT-4o-mini | Your key from openrouter.ai/keys |
+- **Normalized place metadata**: name, address, coordinates, category, phone, website, etc.
+- **Review intelligence**: aggregate rating, review count, review snippets (when available)
+- **Data provenance**: which extraction tiers provided data
+- **Explicit warnings**: what data couldn't be extracted and why
 
-**Built-in AI** has zero setup. For high-volume runs (1000+ reviews), bring your own key to save on costs.
-
----
-
-## Recommended Workflow
-
-1. Run a review scraper (e.g. [Google Maps Reviews Scraper](https://apify.com/compass/google-maps-reviews-scraper))
-2. Copy the **dataset ID** from the completed run
-3. Paste it into this Actor's `reviewDatasetId` field
-4. Select your business type and click Start
-5. Check the **Dataset** tab for enriched reviews (sentiment, topics, insights per review)
-6. Check the **Key-value store** tab for the full reputation report (see below)
-
-For recurring monitoring, schedule both the scraper and this Actor to run monthly.
-
----
-
-## How to Access the Reputation Report
-
-The aggregated report is stored in the **Key-value store**, not in the Dataset. The Dataset contains per-review analysis. The report is the big-picture summary.
-
-**To find it after a run completes:**
-
-1. Go to your completed run in Apify Console
-2. Click the **Key-value store** tab (next to Dataset, Log, Info)
-3. Click the **REPORT** key to view the full JSON report
-4. Click **Download** to save it as a JSON file
-
-If you analyzed multiple places in one run, each place gets its own report key (e.g. `REPORT_JOES_PIZZA`, `REPORT_MAMA_MIA`) plus a `COMPARISON` key ranking all places side by side.
-
-**Tip:** You can also access the report programmatically via the Apify API:
+## Local run
 
 ```
-GET https://api.apify.com/v2/key-value-stores/{storeId}/records/REPORT
+npm start        # Run with input.json
+npm test         # Run test suite
 ```
 
----
+## Example output
 
-## Field Auto-Detection
+```
+{
+  "meta": {
+    "implementationStatus": "live",
+    "dataStrategy": "public_html",
+    "totalSources": 1,
+    "succeeded": 1,
+    "failed": 0
+  },
+  "places": [{
+    "status": "ok",
+    "dataSources": ["meta_tags", "json_ld", "url_components"],
+    "place": {
+      "name": "Tokyo Station",
+      "address": "1 Chome Marunouchi, Chiyoda City, Tokyo",
+      "rating": null,
+      "coordinates": { "lat": 35.6812, "lng": 139.7671 }
+    },
+    "reviewIntelligence": {
+      "rating": 4.3,
+      "reviewCount": 12456,
+      "snippetCount": 1,
+      "fullReviewsAvailable": false
+    }
+  }]
+}
+```
 
-The Actor automatically recognizes review fields from any scraper output:
+## Related Actors
 
-| Our Field | Detected From |
-| --- | --- |
-| Review text | `text`, `reviewText`, `review`, `snippet`, `body`, `comment`, `content` |
-| Star rating | `stars`, `rating`, `score`, `reviewRating`, `totalScore` (auto-scales 1-10 to 1-5) |
-| Date | `publishedAt`, `publishedAtDate`, `date`, `iso_date`, `createdAt` |
-| Reviewer | `reviewerName`, `authorName`, `author`, `user.name` |
-| Place name | `placeName`, `title`, `name`, `businessName` |
-| Owner response | `ownerResponse`, `responseFromOwnerText`, `response.snippet` |
+Pair this actor with other flagship intelligence APIs in the same portfolio:
 
-No manual field mapping needed. Just pipe in any dataset.
+- [Trustpilot Review Intelligence API](https://apify.com/taroyamada/trustpilot-enterprise-review-aggregator) — add broader brand-level review and reply data beyond location pages.
+- [G2 & Capterra Review Intelligence API](https://apify.com/taroyamada/g2-capterra-review-intelligence) — compare location sentiment with B2B software review proof points.
+- [Google Play Intelligence API](https://apify.com/taroyamada/google-play-intelligence) — pair location data with Android app feedback for mobile-first brands.
+- [Apple App Store Intelligence API](https://apify.com/taroyamada/apple-app-store-intelligence) — mirror the same workflow for iOS storefronts.
 
----
+## Pricing & Cost Control
 
-## Environment Variables (Actor Owners)
+Apify Store pricing is usage-based, so total cost mainly follows how many `placeUrls` you process. Check the Store pricing card for the current per-event rates.
 
-| Variable | Value | Notes |
-| --- | --- | --- |
-| `BUILT_IN_API_KEY` | Your OpenAI API key (`sk-...`) | Set as secret in Apify Console |
+- Start with a few `placeUrls` while validating the schema.
+- Keep `reviewLimit` low because Google often exposes only snippets anyway.
+- Use dataset delivery first so blocked or partial cases are easy to inspect.
+- Use `dryRun: true` before larger location batches or webhook handoffs.
 
----
+ 
 
-## Limitations
+## ⭐ Was this helpful?
 
-- Reviews under 10 characters are skipped for AI analysis (still counted in rating distributions)
-- Review text is capped at 2000 characters to control AI costs
-- AI analysis quality depends on review text quality
-- Sentiment scores are AI-generated approximations, not ground truth
+If this actor saved you time, please [**leave a ★ rating**](https://apify.com/taroyamada/google-maps-review-intelligence/reviews) on Apify Store. It takes 10 seconds, helps other developers discover it, and keeps updates free.
 
----
-
-## Changelog
-
-### v1.0
-
-- Two input modes: Apify dataset ID, raw JSON
-- Auto-detection of review fields from any scraper output
-- Multi-provider AI: Built-in, OpenAI, Anthropic, OpenRouter
-- Business type presets: restaurant, hotel, salon, clinic, retail, custom
-- Per-review: sentiment, topic scoring, key phrases, actionable insights
-- Reputation report: sentiment distribution, topic analysis, owner response rate, review velocity, monthly trends, phrase frequency, recommendations
-- Multi-place comparison reports
-- Retry with exponential backoff on AI API failures
+Bug report or feature request? Open an issue on the [Issues tab](https://apify.com/taroyamada/google-maps-review-intelligence/issues) of this actor.
